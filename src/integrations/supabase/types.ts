@@ -21,6 +21,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -40,17 +41,18 @@ export type Database = {
           created_at: string
           host: string
           id: string
-          report: Json
+          report: NonNullable<Json>
           score: number
           url: string
           user_id: string
           verdict: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           host: string
           id?: string
-          report: Json
+          report: NonNullable<Json>
           score: number
           url: string
           user_id: string
@@ -60,7 +62,7 @@ export type Database = {
           created_at?: string
           host?: string
           id?: string
-          report?: Json
+          report?: NonNullable<Json>
           score?: number
           url?: string
           user_id?: string
