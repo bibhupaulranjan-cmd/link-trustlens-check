@@ -49,7 +49,7 @@ function Home() {
           host: res.report.host,
           score: res.report.score,
           verdict: res.report.verdict,
-          report: res.report as unknown as Json,
+          report: res.report as unknown as NonNullable<Json>,
         });
       }
     } catch {
