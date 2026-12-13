@@ -1,11 +1,27 @@
 import { Link } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useSessionUser } from "@/hooks/use-session";
 import { Button } from "@/components/ui/button";
 
 export function SiteHeader() {
   const { user, ready } = useSessionUser();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+
+  async function logout() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    try {
+      const { signOutFirebase } = await import("@/lib/firebase-service");
+      await signOutFirebase();
+      await navigate({ to: "/auth", replace: true });
+    } catch (error) {
+      console.error("Firebase sign-out failed", error);
+    }
+  }
+
   return (
     <header className="sticky top-0 z-20 border-b border-border/80 bg-background/95 backdrop-blur">
       <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
@@ -21,7 +37,7 @@ export function SiteHeader() {
               <Button asChild variant="ghost" size="sm">
                 <Link to="/history">My scans</Link>
               </Button>
-              <Button onClick={() => supabase.auth.signOut()} variant="outline" size="sm" className="hidden sm:inline-flex">
+              <Button onClick={logout} variant="outline" size="sm" className="hidden sm:inline-flex">
                 Sign out <ArrowUpRight aria-hidden />
               </Button>
             </>

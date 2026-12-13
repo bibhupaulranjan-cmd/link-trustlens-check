@@ -6,9 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { ScanReportView } from "@/components/scan-report";
 import { scanUrl } from "@/lib/scan/scan.functions";
 import type { ScanReport } from "@/lib/scan/analyze";
-import { supabase } from "@/integrations/supabase/client";
 import { useSessionUser } from "@/hooks/use-session";
-import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -43,14 +41,12 @@ function Home() {
       setReport(res.report);
       setError(res.error);
       if (res.report && user) {
-        await supabase.from("scans").insert({
-          user_id: user.id,
-          url: res.report.normalized,
-          host: res.report.host,
-          score: res.report.score,
-          verdict: res.report.verdict,
-          report: res.report as unknown as NonNullable<Json>,
-        });
+        try {
+          const { saveUserScan } = await import("@/lib/firebase-service");
+          await saveUserScan(user.uid, res.report);
+        } catch {
+          setError("The link was checked, but its result couldn't be saved to your history.");
+        }
       }
     } catch {
       setError("Something went wrong. Please try again.");

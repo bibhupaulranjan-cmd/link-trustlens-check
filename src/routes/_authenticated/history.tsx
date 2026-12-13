@@ -2,10 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowUpRight, Clock3, ShieldCheck, Trash2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "@/components/site-header";
 import { ScanReportView } from "@/components/scan-report";
 import type { ScanReport } from "@/lib/scan/analyze";
+import type { FirebaseScan } from "@/lib/firebase-service";
+import { useSessionUser } from "@/hooks/use-session";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/history")({
@@ -27,18 +28,22 @@ const TONE: Record<string, string> = { likely_safe: "text-safe", suspicious: "te
 function History() {
   const qc = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
+  const { user, ready } = useSessionUser();
   const { data, isLoading } = useQuery({
-    queryKey: ["scans"],
+    queryKey: ["scans", user?.uid],
     queryFn: async () => {
-      const { data, error } = await supabase.from("scans").select("*").order("created_at", { ascending: false }).limit(100);
-      if (error) throw error;
-      return data;
+      if (!user) throw new Error("Sign in to view your scans.");
+      const { getUserScans } = await import("@/lib/firebase-service");
+      return getUserScans(user.uid);
     },
+    enabled: Boolean(user),
   });
 
   async function remove(id: string) {
-    await supabase.from("scans").delete().eq("id", id);
-    qc.invalidateQueries({ queryKey: ["scans"] });
+    if (!user) return;
+    const { deleteUserScan } = await import("@/lib/firebase-service");
+    await deleteUserScan(user.uid, id);
+    await qc.invalidateQueries({ queryKey: ["scans", user.uid] });
   }
 
   return (
@@ -65,16 +70,16 @@ function History() {
             <div><p className="font-mono text-[11px] uppercase text-primary">History</p><h1 className="mt-2 text-3xl font-semibold">My scans</h1></div>
             <Button asChild variant="outline" size="sm"><Link to="/">Check a link <ArrowUpRight aria-hidden /></Link></Button>
           </div>
-          {isLoading && <p className="mt-6 text-muted-foreground">Loading…</p>}
+          {(!ready || isLoading) && <p className="mt-6 text-muted-foreground">Loading…</p>}
           {data && data.length === 0 && <p className="mt-6 text-muted-foreground">No scans yet. Check a link from the home page.</p>}
           <ul className="mt-5 divide-y divide-border">
-          {data?.map((s) => (
+          {data?.map((s: FirebaseScan) => (
             <li key={s.id} className="py-3">
               <div className="flex items-center gap-3 rounded-md px-3 py-3 transition-colors hover:bg-muted/60">
                 <Button onClick={() => setOpen(open === s.id ? null : s.id)} variant="ghost" className="h-auto min-w-0 flex-1 justify-start whitespace-normal px-0 py-1 text-left">
                   <span className="flex min-w-0 flex-col items-start">
                     <span className="max-w-full truncate font-mono text-sm">{s.host}</span>
-                    <span className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</span>
+                    <span className="text-xs text-muted-foreground">{s.createdAt?.toDate().toLocaleString() ?? "Just now"}</span>
                   </span>
                 </Button>
                 <span className={`font-semibold ${TONE[s.verdict] ?? ""}`}>{s.score}</span>
