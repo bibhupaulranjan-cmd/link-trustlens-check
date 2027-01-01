@@ -37,7 +37,7 @@ export function SiteHeader() {
               <Button asChild variant="ghost" size="sm">
                 <Link to="/history">My scans</Link>
               </Button>
-              <Button onClick={logout} variant="outline" size="sm" className="hidden sm:inline-flex">
+              <Button onClick={logout} variant="outline" size="sm">
                 Sign out <ArrowUpRight aria-hidden />
               </Button>
             </>

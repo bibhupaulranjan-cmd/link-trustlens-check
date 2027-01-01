@@ -28,8 +28,9 @@ const TONE: Record<string, string> = { likely_safe: "text-safe", suspicious: "te
 function History() {
   const qc = useQueryClient();
   const [open, setOpen] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const { user, ready } = useSessionUser();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ["scans", user?.uid],
     queryFn: async () => {
       if (!user) throw new Error("Sign in to view your scans.");
@@ -41,9 +42,14 @@ function History() {
 
   async function remove(id: string) {
     if (!user) return;
-    const { deleteUserScan } = await import("@/lib/firebase-service");
-    await deleteUserScan(user.uid, id);
-    await qc.invalidateQueries({ queryKey: ["scans", user.uid] });
+    setActionError(null);
+    try {
+      const { deleteUserScan } = await import("@/lib/firebase-service");
+      await deleteUserScan(user.uid, id);
+      await qc.invalidateQueries({ queryKey: ["scans", user.uid] });
+    } catch {
+      setActionError("That scan couldn't be deleted. Please try again.");
+    }
   }
 
   return (
@@ -71,6 +77,8 @@ function History() {
             <Button asChild variant="outline" size="sm"><Link to="/">Check a link <ArrowUpRight aria-hidden /></Link></Button>
           </div>
           {(!ready || isLoading) && <p className="mt-6 text-muted-foreground">Loading…</p>}
+          {isError && <p role="alert" className="mt-6 text-sm text-danger">Your scan history couldn't be loaded. Please try again.</p>}
+          {actionError && <p role="alert" className="mt-6 text-sm text-danger">{actionError}</p>}
           {data && data.length === 0 && <p className="mt-6 text-muted-foreground">No scans yet. Check a link from the home page.</p>}
           <ul className="mt-5 divide-y divide-border">
           {data?.map((s: FirebaseScan) => (

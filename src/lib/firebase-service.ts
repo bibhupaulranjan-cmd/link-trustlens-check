@@ -45,9 +45,9 @@ export interface FirebaseScan {
 function profileFromData(uid: string, data: Record<string, unknown> | undefined): FirebaseProfile {
   return {
     uid,
-    email: typeof data?.email === "string" ? data.email : null,
-    displayName: typeof data?.displayName === "string" ? data.displayName : null,
-    photoURL: typeof data?.photoURL === "string" ? data.photoURL : null,
+    email: typeof data?.["email"] === "string" ? data["email"] : null,
+    displayName: typeof data?.["displayName"] === "string" ? data["displayName"] : null,
+    photoURL: typeof data?.["photoURL"] === "string" ? data["photoURL"] : null,
   };
 }
 
@@ -63,7 +63,7 @@ export async function ensureUserProfile(user: User): Promise<FirebaseProfile> {
       email: user.email,
       displayName: user.displayName,
       photoURL: user.photoURL,
-      ...(previous?.createdAt ? {} : { createdAt: serverTimestamp() }),
+      ...(previous?.["createdAt"] ? {} : { createdAt: serverTimestamp() }),
       updatedAt: serverTimestamp(),
     },
     { merge: true },

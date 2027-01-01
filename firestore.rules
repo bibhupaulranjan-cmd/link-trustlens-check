@@ -1,0 +1,64 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsUser(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function nullableString(value) {
+      return value == null || value is string;
+    }
+
+    function validProfile(userId) {
+      return request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == userId
+        && nullableString(request.resource.data.email)
+        && nullableString(request.resource.data.displayName)
+        && nullableString(request.resource.data.photoURL)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.updatedAt is timestamp;
+    }
+
+    function validScan(userId) {
+      return request.resource.data.keys().hasOnly([
+          'userId', 'url', 'host', 'score', 'verdict', 'report', 'createdAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'userId', 'url', 'host', 'score', 'verdict', 'report', 'createdAt'
+        ])
+        && request.resource.data.userId == userId
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 2100
+        && request.resource.data.host is string
+        && request.resource.data.host.size() <= 253
+        && request.resource.data.score is int
+        && request.resource.data.score >= 0
+        && request.resource.data.score <= 100
+        && request.resource.data.verdict in ['likely_safe', 'suspicious', 'high_risk']
+        && request.resource.data.report is map
+        && request.resource.data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get, list: if ownsUser(userId);
+      allow create: if ownsUser(userId) && validProfile(userId);
+      allow update: if ownsUser(userId)
+        && validProfile(userId)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      match /scans/{scanId} {
+        allow get, list: if ownsUser(userId);
+        allow create: if ownsUser(userId) && validScan(userId);
+        allow update: if false;
+        allow delete: if ownsUser(userId);
+      }
+    }
+  }
+}

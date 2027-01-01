@@ -8,24 +8,26 @@ export function useSessionUser() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     let active = true;
+    let profileRequest = 0;
     let unsubscribe: (() => void) | undefined;
 
     void import("@/lib/firebase-service")
       .then(({ ensureUserProfile, watchFirebaseAuth }) => {
         if (!active) return;
         unsubscribe = watchFirebaseAuth((nextUser) => {
+          const currentRequest = ++profileRequest;
           setUser(nextUser);
           setReady(true);
+          setProfile(null);
           if (!nextUser) {
-            setProfile(null);
             return;
           }
           void ensureUserProfile(nextUser)
             .then((nextProfile) => {
-              if (active) setProfile(nextProfile);
+              if (active && currentRequest === profileRequest) setProfile(nextProfile);
             })
             .catch(() => {
-              if (active) setProfile(null);
+              if (active && currentRequest === profileRequest) setProfile(null);
             });
         });
       })
