@@ -24,6 +24,18 @@ jobs:
         run: bun run build
 
       - name: Verify Netlify deployment output
+        env:
+          NETLIFY_PUBLISH_DIR: dist/client
         run: |
-          test -d dist/client || { echo "Missing Netlify publish directory: dist/client"; exit 1; }
+          echo "Checking generated Netlify publish directory: $NETLIFY_PUBLISH_DIR"
+          if [ ! -d "$NETLIFY_PUBLISH_DIR" ]; then
+            echo "Missing Netlify publish directory: $NETLIFY_PUBLISH_DIR"
+            echo "Generated dist contents:"
+            find dist -maxdepth 3 -print 2>/dev/null || true
+            exit 1
+          fi
+          test -n "$(find "$NETLIFY_PUBLISH_DIR" -type f -print -quit)" || {
+            echo "Netlify publish directory is empty: $NETLIFY_PUBLISH_DIR"
+            exit 1
+          }
           test -s .netlify/v1/functions/server.mjs || { echo "Missing Netlify server function output: .netlify/v1/functions/server.mjs"; exit 1; }
